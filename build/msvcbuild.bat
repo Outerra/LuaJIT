@@ -26,6 +26,7 @@
 @set LJDLLNAME=luajit.dll
 @set LJLIBNAME=luajit.lib
 @set LJPDBNAME=luajit.pdb
+@set LJEXEPDBNAME=luajit_exe.pdb
 @set ALL_LIB=lib_base.c lib_math.c lib_bit.c lib_string.c lib_table.c lib_io.c lib_os.c lib_package.c lib_debug.c lib_jit.c lib_ffi.c
 @set LJBINDIR=..\bin
 @set LJLIBDIR=..\lib
@@ -92,7 +93,7 @@ buildvm -m folddef -o lj_folddef.h lj_opt_fold.c
 @if errorlevel 1 goto :BAD
 
 @if %LJDEBUG%==1 (
-	@set LJCOMPILE=%LJCOMPILE% /Z7 /MTd /std:c++17 /Zc:__cplusplus
+	@set LJCOMPILE=%LJCOMPILE% /Z7 /MTd /std:c++20 /Zc:__cplusplus
 	@set LJLINK=%LJLINK% /debug
 	@set LJBINDIR=%LJBINDIR%\Debug
 	@set LJLIBDIR=%LJLIBDIR%\Debug
@@ -100,7 +101,7 @@ buildvm -m folddef -o lj_folddef.h lj_opt_fold.c
 	
 	@set LJBINDIR=%LJBINDIR%\Release
 	@set LJLIBDIR=%LJLIBDIR%\Release
-	@set LJCOMPILE=%LJCOMPILE% /MT /std:c++17 /Zc:__cplusplus 
+	@set LJCOMPILE=%LJCOMPILE% /MT /std:c++20 /Zc:__cplusplus 
 )
 
 mkdir %LJBINDIR%
@@ -114,7 +115,7 @@ mkdir %LJINCLUDEDIR%
 %LJCOMPILE% %ADDITIONAL_INCLUDE% /Fd"%LJLIBDIR%\%LJPDBNAME%" /EHsc /DLUA_BUILD_AS_DLL lj_*.c lib_*.c
 %LJCOMPILE% %ADDITIONAL_INCLUDE% /Fd"%LJLIBDIR%\%LJPDBNAME%" /EHsc /DLUA_BUILD_AS_DLL lib_ext.cpp
 @if errorlevel 1 goto :BAD
-%LJLINK% /DLL /OUT:%LJBINDIR%\%LJDLLNAME% lj_*.obj lib_*.obj
+%LJLINK% /DLL /OUT:%LJBINDIR%\%LJDLLNAME% /PDB:%LJBINDIR%\%LJPDBNAME% lj_*.obj lib_*.obj
 @if errorlevel 1 goto :BAD
 @goto :MTDLL
 
@@ -144,7 +145,7 @@ if exist %LJDLLNAME%.manifest^
 ) 
 @if errorlevel 1 goto :BAD
 
-%LJLINK% /out:%LJBINDIR%\luajit.exe luajit.obj %LJLIBDIR%\%LJLIBNAME%
+%LJLINK% /out:%LJBINDIR%\luajit.exe /PDB:%LJBINDIR%\%LJEXEPDBNAME% luajit.obj %LJLIBDIR%\%LJLIBNAME%
 @if errorlevel 1 goto :BAD
 if exist luajit.exe.manifest^
   %LJMT% -manifest luajit.exe.manifest -outputresource:luajit.exe
