@@ -25,7 +25,7 @@
 
 /* -- Load Lua source code and bytecode ----------------------------------- */
 
-static TValue *cpparser(lua_State *L, lua_CFunction dummy, void *ud)
+TValue *cpparser(lua_State *L, lua_CFunction dummy, void *ud)
 {
   LexState *ls = (LexState *)ud;
   GCproto *pt;
@@ -66,7 +66,7 @@ LUA_API int lua_loadx(lua_State *L, lua_Reader reader, void *data,
   int status;
   ls.rfunc = reader;
   ls.rdata = data;
-  ls.chunkarg = chunkname ? chunkname : "?";
+  ls.chunkarg = chunkname ? coid_token_from_cstr(chunkname) : coid_token_from_cstr("?");
   ls.mode = mode;
   lj_buf_init(L, &ls.sb);
   status = lj_vm_cpcall(L, NULL, &ls, cpparser);
@@ -140,7 +140,7 @@ typedef struct StringReaderCtx {
   size_t size;
 } StringReaderCtx;
 
-static const char *reader_string(lua_State *L, void *ud, size_t *size)
+const char *reader_string(lua_State *L, void *ud, size_t *size)
 {
   StringReaderCtx *ctx = (StringReaderCtx *)ud;
   UNUSED(L);

@@ -6,10 +6,17 @@
 #ifndef _LJ_DEF_H
 #define _LJ_DEF_H
 
+#ifdef __cplusplus
+extern "C"{
+#endif
+
 #include "lua.h"
 
-#if defined(_MSC_VER) && (_MSC_VER < 1700)
-/* Old MSVC is stuck in the last century and doesn't have C99's stdint.h. */
+#if defined(_MSC_VER)
+#if defined(_MSC_VER) && _MSC_VER >= 1800
+#include <stdint.h>
+#else
+/* MSVC is stuck in the last century and doesn't have C99's stdint.h. */
 typedef __int8 int8_t;
 typedef __int16 int16_t;
 typedef __int32 int32_t;
@@ -18,6 +25,8 @@ typedef unsigned __int8 uint8_t;
 typedef unsigned __int16 uint16_t;
 typedef unsigned __int32 uint32_t;
 typedef unsigned __int64 uint64_t;
+#endif
+
 #ifdef _WIN64
 typedef __int64 intptr_t;
 typedef unsigned __int64 uintptr_t;
@@ -40,6 +49,9 @@ typedef unsigned int uintptr_t;
 #else
 #include <stdint.h>
 #endif
+
+typedef long long_t;
+typedef unsigned long ulong_t;
 
 /* Needed everywhere. */
 #include <string.h>
@@ -259,19 +271,21 @@ static LJ_AINLINE uint32_t lj_fls(uint32_t x)
   return _CountLeadingZeros(x) ^ 31;
 }
 #else
-unsigned char _BitScanForward(unsigned long *, unsigned long);
-unsigned char _BitScanReverse(unsigned long *, unsigned long);
+
+//unsigned char _BitScanForward(uint32_t *, unsigned long);
+//unsigned char _BitScanReverse(uint32_t *, unsigned long);
+
 #pragma intrinsic(_BitScanForward)
 #pragma intrinsic(_BitScanReverse)
 
 static LJ_AINLINE uint32_t lj_ffs(uint32_t x)
 {
-  unsigned long r; _BitScanForward(&r, x); return (uint32_t)r;
+    ulong_t r = 0; _BitScanForward(&r, x); return r;
 }
 
 static LJ_AINLINE uint32_t lj_fls(uint32_t x)
 {
-  unsigned long r; _BitScanReverse(&r, x); return (uint32_t)r;
+    ulong_t r = 0; _BitScanReverse(&r, x); return r;
 }
 
 #if defined(_M_X64) || defined(_M_ARM64)
@@ -376,14 +390,22 @@ static LJ_AINLINE uint32_t lj_getu32(const void *v)
 #endif
 
 /* Static assertions. */
+#ifdef __cplusplus
+	#define LJ_STATIC_ASSERT(cond) static_assert(cond,"")
+#else
 #define LJ_ASSERT_NAME2(name, line)	name ## line
 #define LJ_ASSERT_NAME(line)		LJ_ASSERT_NAME2(lj_assert_, line)
 #ifdef __COUNTER__
-#define LJ_STATIC_ASSERT(cond) \
+#define LJ_STATIC_ASSERT(cond) 	\
   extern void LJ_ASSERT_NAME(__COUNTER__)(int STATIC_ASSERTION_FAILED[(cond)?1:-1])
 #else
 #define LJ_STATIC_ASSERT(cond) \
   extern void LJ_ASSERT_NAME(__LINE__)(int STATIC_ASSERTION_FAILED[(cond)?1:-1])
+#endif
+#endif
+
+#ifdef __cplusplus
+}
 #endif
 
 /* PRNG state. Need this here, details in lj_prng.h. */

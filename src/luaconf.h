@@ -6,9 +6,6 @@
 #ifndef luaconf_h
 #define luaconf_h
 
-#ifndef WINVER
-#define WINVER 0x0501
-#endif
 #include <stddef.h>
 
 /* Default path for loading Lua and C modules with require(). */
@@ -126,7 +123,7 @@
 #define LUA_INTFRM_T		long
 
 /* Linkage of public API functions. */
-#if defined(LUA_BUILD_AS_DLL)
+#if !defined(LUA_BUILD_AS_LIB)
 #if defined(LUA_CORE) || defined(LUA_LIB)
 #define LUA_API		__declspec(dllexport)
 #else

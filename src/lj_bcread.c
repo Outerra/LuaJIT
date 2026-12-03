@@ -37,10 +37,19 @@
 static LJ_NOINLINE void bcread_error(LexState *ls, ErrMsg em)
 {
   lua_State *L = ls->L;
-  const char *name = ls->chunkarg;
-  if (*name == BCDUMP_HEAD1) name = "(binary)";
-  else if (*name == '@' || *name == '=') name++;
-  lj_strfmt_pushf(L, "%s: %s", name, err2msg(em));
+  coidtoken name = ls->chunkarg;
+  const char *msg = err2msg(em);
+  SBuf *sb = lj_buf_tmp_(L);
+  if (!coid_tok_is_empty(name)) {
+    if (name._ptr[0] == BCDUMP_HEAD1) name = coid_token_from_cstr("(binary)");
+    else if (name._ptr[0] == '@' || name._ptr[0] == '=') name._ptr++;
+  }
+  /* chunkarg is not NUL-terminated, so build "name: msg" directly. */
+  lj_buf_putmem(sb, name._ptr, coid_tok_len(name));
+  lj_buf_putmem(sb, ": ", 2);
+  lj_buf_putmem(sb, msg, (MSize)strlen(msg));
+  setstrV(L, L->top, lj_buf_str(L, sb));
+  incr_top(L);
   lj_err_throw(L, LUA_ERRSYNTAX);
 }
 
@@ -410,7 +419,10 @@ static int bcread_header(LexState *ls)
 #endif
   }
   if ((flags & BCDUMP_F_STRIP)) {
-    ls->chunkname = lj_str_newz(ls->L, *ls->chunkarg == BCDUMP_HEAD1 ? "=?" : ls->chunkarg);
+    if (!coid_tok_is_empty(ls->chunkarg) && ls->chunkarg._ptr[0] == BCDUMP_HEAD1)
+      ls->chunkname = lj_str_newlit(ls->L, "=?");
+    else
+      ls->chunkname = lj_str_new(ls->L, ls->chunkarg._ptr, coid_tok_len(ls->chunkarg));
   } else {
     MSize len = bcread_uleb128(ls);
     bcread_need(ls, len);

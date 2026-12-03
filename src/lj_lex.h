@@ -10,6 +10,7 @@
 
 #include "lj_obj.h"
 #include "lj_err.h"
+#include "lj_coidtoken.h"
 
 /* Lua lexer tokens. */
 #define TKDEF(_, __) \
@@ -75,7 +76,7 @@ typedef struct LexState {
   BCLine lastline;	/* Line of last token. */
   GCstr *chunkname;	/* Current chunk name (interned string). */
   ptrdiff_t chunkslot;	/* Stack slot anchoring the chunk name. */
-  const char *chunkarg;	/* Chunk name argument. */
+  coidtoken chunkarg;	/* Chunk name argument (not NUL-terminated). */
   const char *mode;	/* Allow loading bytecode (b) and/or source text (t). */
   VarInfo *vstack;	/* Stack for names and extents of local variables. */
   MSize sizevstack;	/* Size of variable stack. */
